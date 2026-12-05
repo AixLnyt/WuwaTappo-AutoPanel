@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8>
+<style>
+body{margin:0;background:#888;font-family:sans-serif}
+.module-panel{position:relative;display:flex;width:1000px;height:640px;left:40px;top:30px}
+.tab-bar{width:200px;background:#96593b;display:flex;flex-direction:column;gap:14px;padding:20px}
+.tab-btn{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#fdf1dd;padding:14px;border-radius:30px;font-size:18px;font-weight:700}
+.tab-btn--active{background:#fed291;color:#8f5f44}
+.tab-btn__icon{width:26px;height:26px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3C/svg%3E") center/contain no-repeat}
+.module-content{position:relative;flex:1;border-radius:40px;border:4px solid #eed4b8;margin:10px;background:#fff3dd;overflow:hidden}
+.module-content__bg{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#fff3dd 0 20px,#fdf1dd 20px 40px)}
+.panel-close{position:absolute;right:-6px;top:-6px;width:44px;height:44px;border-radius:12px;background:#c88865;border:0}
+</style>
+<div id=app><main class=panel-window-root><div class=module-panel><div class=tab-bar>
+<button class=tab-btn><span class="tab-btn__icon tab-btn__icon--bag"></span><span class=tab-btn__label>背包</span></button>
+<button class="tab-btn tab-btn--active"><span class="tab-btn__icon tab-btn__icon--atlas"></span><span class=tab-btn__label>圖鑑</span></button>
+<button class=tab-btn><span class="tab-btn__icon tab-btn__icon--room"></span><span class=tab-btn__label>多人連線</span></button>
+<button class=tab-btn><span class="tab-btn__icon tab-btn__icon--setting"></span><span class=tab-btn__label>設定</span></button>
+<button class=tab-btn><span class="tab-btn__icon tab-btn__icon--toggle"></span><span class=tab-btn__label>收起</span></button>
+</div><div class=module-content><div class=module-content__bg></div><div style="position:relative;padding:40px">atlas content</div></div><button class=panel-close></button></div></main></div>

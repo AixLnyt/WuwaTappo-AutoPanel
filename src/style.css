@@ -1,0 +1,415 @@
+/* WuwaTappo AUTO 面板樣式。由 inject.ps1 組裝時注入為 CSS_TEXT。
+ * 配色取自原生介面截圖：底 #fff3dd、色帶 #fbedd5、文字 #8f5f44、
+ * 主按鈕 #fed291、啟用 #c88865、輸入框 #fef6dd / #ebce9b。 */
+
+/* 側欄 AUTO 按鈕（結構與樣式沿用原生 .tab-btn，這裡只補最少的規則） */
+#wt-nav {
+  cursor:pointer;
+  user-select:none;
+}
+#wt-nav [data-wt-ico]::before,#wt-nav [data-wt-ico]::after {
+  content:none !important;
+  display:none !important;
+}
+/* 面板外框與背景（優先使用複製來的原生背景） */
+#wt-page {
+  position:fixed;
+  z-index:2147482000;
+  overflow:hidden;
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  pointer-events:auto !important;
+  -webkit-app-region:no-drag !important;
+  font-size:14px;
+  color:#8f5f44;
+}
+#wt-page.no-nbg {
+  background-color:#fff3dd;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2236%22%3E%3Cdefs%3E%3Cpattern%20id%3D%22p%22%20width%3D%2212%22%20height%3D%2212%22%20patternUnits%3D%22userSpaceOnUse%22%20patternTransform%3D%22rotate(45)%22%3E%3Crect%20width%3D%226%22%20height%3D%2212%22%20fill%3D%22%23f7e5cc%22%2F%3E%3Crect%20x%3D%226%22%20width%3D%226%22%20height%3D%2212%22%20fill%3D%22%23f4e1c8%22%2F%3E%3C%2Fpattern%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%200H96V20Q84%2032%2072%2020T48%2020T24%2020T0%2020Z%22%20fill%3D%22url(%23p)%22%2F%3E%3C%2Fsvg%3E"),linear-gradient(45deg,#fdf1dd 25%,transparent 25%,transparent 75%,#fdf1dd 75%),linear-gradient(45deg,#fdf1dd 25%,transparent 25%,transparent 75%,#fdf1dd 75%);
+  background-size:96px 36px,56px 56px,56px 56px;
+  background-position:0 0,0 0,28px 28px;
+  background-repeat:repeat-x,repeat,repeat;
+  background-attachment:local,local,local;
+}
+#wt-page .wt-bg {
+  pointer-events:none;
+}
+/* 對齊原生設定頁（同視窗大小的截圖像素量測，以外框棕色邊為基準）：
+ *   上緣「牆」：捲動區從波浪帶下方 92px 開始，內容捲上去會在那裡被裁掉。
+ *   下緣「牆」：捲動區底部離外框 35px（bottom:32px + 外框 3px），內容捲下去同樣被裁掉。
+ *   滑桿離外框 28px（right:26px），資料列右緣離滑桿 28px（padding-right:27px）。
+ *   資料列左緣離內側 62px（padding-left:60px）。
+ * 面板底色不能自己指定：左側 10px 的 #eed4b8 色帶是原生 .module-content 的背景。 */
+#wt-page .wt-scroll {
+  position:absolute;
+  left:0;
+  top:92px;
+  right:26px;
+  bottom:32px;
+  overflow:auto;
+  box-sizing:border-box;
+  padding:22px 27px 24px 60px;
+  z-index:1;
+}
+#wt-page.has-nx .wt-x {
+  display:none;
+}
+#wt-page * {
+  -webkit-app-region:no-drag !important;
+}
+/* 標題列與關閉鈕 */
+#wt-page .hdr {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:0 4px 16px;
+}
+#wt-page .ttl {
+  flex:1;
+  font-weight:800;
+  color:#8f5f44;
+  font-size:17px;
+  letter-spacing:.5px;
+}
+#wt-page .msg {
+  flex:0 0 auto;
+  font-size:12px;
+  color:#b58b70;
+  font-weight:700;
+}
+#wt-page .wt-x {
+  position:relative;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  border:2px solid #f4d9b6;
+  background:#c88865;
+  box-shadow:0 2px 0 #995e3f;
+  transform:rotate(45deg);
+  cursor:pointer;
+  font-size:0;
+  padding:0;
+  margin-right:6px;
+}
+#wt-page .wt-x::before {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:18px;
+  height:18px;
+  margin:-9px 0 0 -9px;
+  transform:rotate(-45deg);
+  background:#fff3dd;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202C12.8%208%2016%2011.2%2022%2012C16%2012.8%2012.8%2016%2012%2022C11.2%2016%208%2012.8%202%2012C8%2011.2%2011.2%208%2012%202Z%22%20fill%3D%22%23000%22%20stroke%3D%22%23000%22%20stroke-width%3D%221%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202C12.8%208%2016%2011.2%2022%2012C16%2012.8%2012.8%2016%2012%2022C11.2%2016%208%2012.8%202%2012C8%2011.2%2011.2%208%2012%202Z%22%20fill%3D%22%23000%22%20stroke%3D%22%23000%22%20stroke-width%3D%221%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
+}
+#wt-page .wt-x:hover {
+  background:#d3946f;
+}
+/* 資料列（扁平色帶，對應原生設定頁） */
+#wt-page .box {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+  margin-bottom:14px;
+}
+#wt-page .row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 26px;
+  margin-bottom:10px;
+  min-height:44px;
+  box-sizing:border-box;
+  background:#fbedd5;
+  border-radius:12px;
+  border:0;
+}
+#wt-page .row:last-child {
+  margin-bottom:0;
+}
+#wt-page .lb {
+  flex:0 0 122px;
+  font-weight:800;
+  color:#8f5f44;
+  font-size:15px;
+}
+#wt-page .vv {
+  flex:1;
+  color:#8f5f44;
+  font-weight:700;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+  word-break:break-all;
+  font-size:15px;
+}
+#wt-page .vv.sm {
+  font-weight:600;
+  color:#b58b70;
+  font-size:13px;
+  text-align:left;
+}
+/* 按鈕：預設／主要(.p)／啟用(.on)／小型(.sm) */
+#wt-page .wt-btn {
+  padding:7px 20px;
+  border-radius:999px;
+  border:2px solid #ebce9b;
+  background:#fef6dd;
+  color:#8f5f44;
+  font-size:14px;
+  font-weight:800;
+  cursor:pointer;
+  white-space:nowrap;
+}
+#wt-page .wt-btn:hover {
+  background:#fbeccb;
+}
+#wt-page .wt-btn.p {
+  background:#fed291;
+  border-color:#fed291;
+  color:#8f5f44;
+  box-shadow:0 2px 0 #e7b77c;
+}
+#wt-page .wt-btn.p:hover {
+  background:#fcc97c;
+  border-color:#fcc97c;
+}
+#wt-page .wt-btn.on {
+  background:#c88865;
+  border-color:#c88865;
+  color:#fff3dd;
+  box-shadow:0 2px 0 #995e3f;
+}
+#wt-page .wt-btn.on:hover {
+  background:#b97a58;
+  border-color:#b97a58;
+}
+#wt-page .wt-btn.sm {
+  padding:5px 16px;
+  font-size:13px;
+  border-radius:999px;
+}
+/* 開關（對應原生設定頁的開關：開＝#c88865 深棕、關＝#fed291 淺橘，旋鈕奶油色） */
+#wt-page .wt-sw {
+  position:relative;
+  flex:0 0 54px;
+  width:54px;
+  height:30px;
+  padding:0;
+  border-radius:999px;
+  border:2px solid #e7b77c;
+  background:#fed291;
+  box-shadow:inset 0 -2px 0 rgba(231,183,124,.55);
+  cursor:pointer;
+}
+#wt-page .wt-sw .knob {
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:#fff3dd;
+  box-shadow:0 1px 0 rgba(143,95,68,.35);
+  transition:left .15s ease;
+}
+#wt-page .wt-sw.on {
+  background:#c88865;
+  border-color:#995e3f;
+  box-shadow:inset 0 -2px 0 rgba(153,94,63,.5);
+}
+#wt-page .wt-sw.on .knob {
+  left:27px;
+}
+/* 兩行標題的列：標題＋說明，說明用淺色小字（與原生設定頁一致） */
+#wt-page .row.set .tx {
+  flex:1;
+  min-width:0;
+}
+#wt-page .lb2 {
+  font-weight:800;
+  color:#8f5f44;
+  font-size:15px;
+}
+#wt-page .sub {
+  margin-top:3px;
+  font-size:12px;
+  line-height:1.45;
+  font-weight:600;
+  color:#b58b70;
+}
+#wt-page .row.set .inp {
+  flex:0 1 220px;
+}
+#wt-page .devbox {
+  border:2px dashed #ebce9b;
+  border-radius:14px;
+  padding:6px 0;
+}
+/* 輸入框 */
+#wt-page .inp {
+  flex:1;
+  min-width:0;
+  padding:8px 16px;
+  border:2px solid #ebce9b;
+  border-radius:999px;
+  background:#fef6dd;
+  color:#8f5f44;
+  font-size:14px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  outline:0;
+}
+#wt-page .inp::placeholder {
+  color:#e6c48c;
+  font-weight:700;
+}
+#wt-page .inp:focus {
+  border-color:#e7b77c;
+}
+/* 開箱紀錄 */
+#wt-page .hist {
+  max-height:250px;
+  overflow:auto;
+  margin-top:0;
+  background:#fbedd5;
+  border-radius:12px;
+  padding:2px 22px;
+}
+#wt-page .hrow {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:6px 0;
+  border-bottom:1px solid #f1dcbd;
+  font-size:13px;
+  color:#8f5f44;
+  user-select:text;
+}
+#wt-page .ht {
+  flex:0 0 auto;
+  color:#b58b70;
+  font-variant-numeric:tabular-nums;
+  font-size:12px;
+}
+#wt-page .hp {
+  flex:0 0 auto;
+  color:#a68b73;
+}
+#wt-page .hn {
+  flex:1;
+  font-weight:800;
+  color:#8f5f44;
+  word-break:break-all;
+}
+#wt-page .hnn {
+  font-weight:800;
+  color:#8f5f44;
+}
+#wt-page .hnc {
+  font-weight:600;
+  color:#b58b70;
+  font-size:12px;
+}
+#wt-page .hist::-webkit-scrollbar,#wt-page .l::-webkit-scrollbar {
+  width:8px;
+}
+#wt-page .hist::-webkit-scrollbar-thumb,#wt-page .l::-webkit-scrollbar-thumb {
+  background:#ffdca8;
+  border-radius:9px;
+}
+#wt-page .hist::-webkit-scrollbar-track,#wt-page .l::-webkit-scrollbar-track {
+  background:transparent;
+}
+/* 稀有度標籤：綠＝普通、藍＝非凡、紫＝稀有、金＝史詩 */
+#wt-page .hr {
+  flex:0 0 auto;
+  padding:2px 10px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+  background:#e3f1d5;
+  color:#4f7d37;
+}
+#wt-page .hr.r-uncommon {
+  background:#dfeafa;
+  color:#3f6fa6;
+}
+#wt-page .hr.r-rare {
+  background:#ece0fa;
+  color:#7a4bb0;
+}
+#wt-page .hr.r-epic {
+  background:#fbeab8;
+  color:#a06a05;
+}
+/* 縮圖 */
+#wt-page .imgw {
+  flex:0 0 36px;
+  width:36px;
+  height:36px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:11px;
+  background:#f3dfc2;
+  color:#bda184;
+  font-size:11px;
+  overflow:hidden;
+}
+#wt-page .imgw img {
+  width:36px;
+  height:36px;
+  object-fit:contain;
+}
+#wt-page .imgw.bad {
+  color:#c9a97e;
+}
+/* 執行紀錄與提示 */
+#wt-page .logbox {
+  margin-top:10px;
+}
+#wt-page .l {
+  max-height:200px;
+  overflow:auto;
+  font-size:12px;
+  color:#8f5f44;
+  background:#fef6dd;
+  border:2px solid #ebce9b;
+  border-radius:14px;
+  padding:10px 14px;
+  white-space:pre-wrap;
+  word-break:break-all;
+  user-select:text;
+  cursor:text;
+}
+#wt-page .ph {
+  font-size:12px;
+  color:#c0a888;
+  padding:6px 2px;
+}
+#wt-page .er {
+  font-size:12px;
+  color:#c0392b;
+  padding:4px 2px;
+}
+/* 備援：原生背景套用失敗時的捲軸 */
+#wt-page.no-nbg .wt-scroll::-webkit-scrollbar {
+  width:8px;
+}
+#wt-page.no-nbg .wt-scroll::-webkit-scrollbar-thumb {
+  background:#ffdca8;
+  border-radius:9px;
+}
+#wt-page.no-nbg .wt-scroll::-webkit-scrollbar-track {
+  background:transparent;
+}
+
+/* 語言列與更新提示 */
+#wt-page .langrow { flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+#wt-page .updbox { background: #ffe9b8; border: 2px solid #e7b77c; border-radius: 10px; }
+#wt-page .updbox .updtx { flex: 1 1 auto; font-weight: 700; color: #8f5f44; }

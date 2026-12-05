@@ -1,0 +1,26 @@
+# 本機輸出與日誌（含你的路徑與機器資訊，不要上傳）
+log.txt
+wuwatappo.path
+wuwatappo.lang
+update.json
+watch.noupdate
+watch.log
+watch.pause
+watch.noobserver
+*.log
+tools/*.txt
+
+# 只留在本機的內部文件（交接資訊，含個人路徑與工作習慣）
+HANDOVER.md
+
+# 組裝產物
+dist/
+
+# Python
+__pycache__/
+*.pyc
+
+# 其他
+node_modules/
+.vscode/
+Thumbs.db
