@@ -16,8 +16,8 @@
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img alt="app" src="https://img.shields.io/badge/Wuwa%20Tappo-Global%201.0.6-995E3F">
   <img alt="runtime" src="https://img.shields.io/badge/Tauri%202-WebView2-24C8DB">
-  <img alt="version" src="https://img.shields.io/badge/version-1.3.0-C8865A">
-  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-106%20(mock)-4C9A2A">
+  <img alt="version" src="https://img.shields.io/badge/version-1.3.2-C8865A">
+  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-129%20(mock)-4C9A2A">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-4C9A2A">
   <img alt="status" src="https://img.shields.io/badge/status-WIP-D96D2B">
 </p>
@@ -146,7 +146,7 @@ wuwatappoauto/
 │   ├── 99-boot.js        掛載、計時器、啟動
 │   └── style.css         面板樣式
 ├── docs/
-│   ├── assets/logo.svg   README 用的圖示
+│   ├── assets/logo.png   README 用的圖示
 │   ├── （每份 .md 都有 .zh-CN.md 簡體中文版與 .en.md 英文版）
 │   ├── INTERNALS.md      前端逆向筆記（視窗、DOM、資料結構、名稱來源）
 │   ├── API.md            API、標頭、回應碼、遊戲機制、Tauri IPC 權限
@@ -160,6 +160,8 @@ wuwatappoauto/
 ├── CHANGELOG.md          版本紀錄
 ├── README.zh-CN.md / README.en.md   簡體中文、English 版 README
 ├── LICENSE               MIT 授權
+├── .gitattributes        換行字元規則（.bat、.ps1 一律 CRLF）
+├── .github/workflows/    GitHub Actions：ci.yml（測試）、release.yml（推 tag 自動發佈）
 ├── dist/                 組裝結果 inject.bundle.js（自動產生，不納入版控）
 └── log.txt               執行紀錄（自動產生，不納入版控）；另外還會自動產生 wuwatappo.path（記住 Tappo 位置）、wuwatappo.lang（選單語言）、update.json（更新檢查快取）、watch.log（常駐程式紀錄）
 ```
@@ -214,6 +216,7 @@ AUTO 面板由上到下是：（有新版本時的橫幅）、語言、狀態、
 | 按鈕 | 做什麼 |
 |---|---|
 | 請求統計 | 本工具與原生各打了哪些端點、非 0 回應碼、最近的 80022、提示視窗出現的時間、WebSocket 連線與中斷、Pinia |
+| 複製時間軸 | 把我們的開箱事件（送出的點數比伺服器多多少、回應碼）、收到的 80022、原生 WebSocket 每分鐘的計數、提示視窗時間匯出成 JSON 並複製（不含權杖）；回報 80022 時請貼出 |
 | 複製原生樣式 | 把原生外框與捲軸的 CSS 複製到剪貼簿，介面和原生有落差時貼給開發者 |
 | 重新載入／探測圖片／探測名稱 | 圖鑑與圖片、名稱的診斷 |
 | 手動開箱（上方／下方） | 立刻送一次開箱，不管冷卻 |
@@ -238,7 +241,7 @@ AUTO 面板由上到下是：（有新版本時的橫幅）、語言、狀態、
 | `window.__wt` 是 undefined | 腳本語法錯誤 | 看 `log.txt` 的 `eval resp` 有無 `exceptionDetails`，再對照 `dist\inject.bundle.js` |
 | 面板點不動 | 元素落在拖曳區 | 確認 `no-drag` 與 `data-wt-act` 都在 |
 | token 顯示未取得 | HttpOnly 且尚無請求 | 切換圖鑑頁讓 app 自己發一次請求 |
-| 頻繁出現 `80022` | 不確定。app 日誌顯示它是 socket 心跳 `cr` 的 ack 回應碼（約每 30 秒一次），不只是 HTTP 錯誤；也可能是請求過密或標頭異常 | 先執行 `tools\LogSummary.bat`（看回應碼、間隔與時間規律；**日誌時間是 UTC**）；再展開開發者工具（連點標題 5 次）按「請求統計」，把「ack 樣式」那幾行貼出。細節見 [API.md](docs/API.md#80022網路繁忙) |
+| 頻繁出現 `80022` | 不確定。app 日誌顯示它是 socket 心跳 `cr` 的 ack 回應碼（約每 30 秒一次），不只是 HTTP 錯誤；也可能是請求過密或標頭異常 | 先執行 `tools\LogSummary.bat`（看回應碼、間隔與時間規律；**日誌時間是 UTC**）；再展開開發者工具（連點標題 5 次）按「請求統計」貼出「ack 樣式」那幾行，再按「複製時間軸」貼出 JSON（1.3.1 起）。細節見 [API.md](docs/API.md#80022網路繁忙) |
 | 請求統計顯示「觀察器未運行」 | 沒有用新版 bat 重跑，或視窗尚未就緒 | 重跑 bat，並確認 `log.txt` 有「observer -> … observer ok」 |
 | 名稱顯示成日文／簡體 | 物品名稱跟著 **Tappo 的語言**，不是面板的語言；或舊版語系挑錯 | 在 Tappo 的設定裡換語言；版本要 ≥ 1.2.18（舊的 `wt_roles` 快取會自動作廢） |
 | 面板語言不對 | 「自動」會跟著 Tappo 的語言 | 在面板最上方「語言」列手動選一個 |
@@ -274,7 +277,7 @@ playwright install chromium
 python tests/smoke.py
 ```
 
-測試在模擬 DOM 與假 API 下驗證導覽、開關與設定持久化、捲動區的牆、請求量、名稱、標頭、觀察器、80022 事件記錄、三種語言（字典完整、切換、跟著 Tappo、英文側欄）與更新提示，另有檔案衛生與字典的靜態檢查，不是真實 app 的測試。細節見 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#9-測試)。
+測試在模擬 DOM 與假 API 下驗證導覽、開關與設定持久化、捲動區的牆、請求量、名稱、標頭、觀察器、80022 事件記錄、三種語言（字典完整、切換、跟著 Tappo、英文側欄）與更新提示，另有檔案衛生與字典的靜態檢查，不是真實 app 的測試。每次推送到 `main`，GitHub Actions 會跑測試（Ubuntu 跑煙霧測試，Windows 用 Windows PowerShell 5.1 解析所有 `.ps1`）。細節見 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#9-測試)。
 
 ## 授權
 

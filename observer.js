@@ -10,7 +10,7 @@
   var st = null;
   try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){}
   if (!st || !st.cnt) st = { t0: Date.now(), cnt: {}, err: {}, ev: [], ts: [], frids: [], cids: {}, hn: {} };
-  if (!st.ws) st.ws = { host: '', inn: {}, out: {}, err: [], ack: [], sh: {} };
+  if (!st.ws) st.ws = { host: '', inn: {}, out: {}, err: [], ack: [], sh: {}, min: {} };
   if (!st.ws.cl) { st.ws.cl = []; st.ws.n = 0; }
   if (!st.toast) st.toast = [];
   window.__wtObs = { v: 1, where: where };
@@ -66,6 +66,18 @@
       var m = ack ? null : /^4\d(?:\/[^,]*,)?\d*\["([^"]{1,60})"/.exec(d);
       var name = ack ? (kind === '3' ? '(ack)' : '(connect_error)') : (m ? m[1] : (d.charAt(0) === '2' ? '(ping)' : d.charAt(0) === '3' ? '(pong)' : '(' + d.charAt(0) + ')'));
       o[name] = (o[name] || 0) + 1;
+      // 每分鐘的計數（保留最近 240 分鐘）：rc 收／送、cr 送、ack 收、含 800xx 字樣的訊息數。供 80022 對時間用
+      if (!st.ws.min) st.ws.min = {};
+      var mk = String(Math.floor(Date.now() / 60000));
+      if (!st.ws.min[mk]) {
+        st.ws.min[mk] = {};
+        var lim = Number(mk) - 240;
+        for (var kk in st.ws.min) if (Number(kk) < lim) delete st.ws.min[kk];
+      }
+      var bk = st.ws.min[mk];
+      var ck = name === 'rc' ? (dir === 'in' ? 'ri' : 'ro') : name === 'cr' ? (dir === 'in' ? 'ci' : 'co') : ack ? 'ak' : '';
+      if (ck) bk[ck] = (bk[ck] || 0) + 1;
+      if (/\b800\d\d\b/.test(d)) bk.e = (bk.e || 0) + 1;
       if (dir === 'in' && ack) {
         // 記 ack 的實際長相：最近 6 筆樣本與「樣式」次數（長數字與長字串遮蔽），用來看 ack 裡的回應碼到底是什麼
         if (!st.ws.ack) st.ws.ack = [];

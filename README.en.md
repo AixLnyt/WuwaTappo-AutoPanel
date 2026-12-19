@@ -16,8 +16,8 @@
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img alt="app" src="https://img.shields.io/badge/Wuwa%20Tappo-Global%201.0.6-995E3F">
   <img alt="runtime" src="https://img.shields.io/badge/Tauri%202-WebView2-24C8DB">
-  <img alt="version" src="https://img.shields.io/badge/version-1.3.0-C8865A">
-  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-106%20(mock)-4C9A2A">
+  <img alt="version" src="https://img.shields.io/badge/version-1.3.2-C8865A">
+  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-129%20(mock)-4C9A2A">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-4C9A2A">
   <img alt="status" src="https://img.shields.io/badge/status-WIP-D96D2B">
 </p>
@@ -148,7 +148,7 @@ wuwatappoauto/
 │   ├── 99-boot.js        mounting, timers, start-up
 │   └── style.css         panel styles
 ├── docs/
-│   ├── assets/logo.svg   the icon used by the README
+│   ├── assets/logo.png   the icon used by the README
 │   ├── (every .md has a .zh-CN.md Simplified Chinese version and a .en.md English version)
 │   ├── INTERNALS.md      front-end reverse-engineering notes (windows, DOM, data, name sources)
 │   ├── API.md            API, headers, response codes, game mechanics, Tauri IPC permissions
@@ -162,6 +162,8 @@ wuwatappoauto/
 ├── CHANGELOG.md          version history
 ├── README.zh-CN.md / README.en.md   Simplified Chinese and English READMEs
 ├── LICENSE               MIT license
+├── .gitattributes        line-ending rules (.bat and .ps1 always CRLF)
+├── .github/workflows/    GitHub Actions: ci.yml (tests), release.yml (pushing a tag publishes a release)
 ├── dist/                 assembled inject.bundle.js (generated, not versioned)
 └── log.txt               run log (generated, not versioned); also generated: wuwatappo.path (remembers where Tappo is), wuwatappo.lang (menu language), update.json (update-check cache), watch.log (resident helper log)
 ```
@@ -216,6 +218,7 @@ Click the panel title "WT AUTO ..." **5 times within 3 seconds** to expand (5 mo
 | Button | What it does |
 |---|---|
 | Request stats | Endpoints hit by this tool and by the native windows, non-zero codes, recent 80022, toast times, WebSocket connections / disconnects, `ack` samples, Pinia |
+| Copy timeline | Exports our opening events (how far the points we sent were above the server's, response codes), the 80022s we received, per-minute counts of the native WebSocket and the toast times as JSON and copies it (no token); paste it when reporting 80022 |
 | Copy native style | Copies the native frame and scrollbar CSS to the clipboard; paste it to the developer if the look differs from native |
 | Reload / probe images / probe names | Atlas, image and name diagnostics |
 | Manual open (upper / lower) | Sends one open request right now, ignoring the cooldown |
@@ -240,7 +243,7 @@ To stop everything choose **3 Uninstall** in the menu (stops the helper, removes
 | `window.__wt` is undefined | Script syntax error | Look for `exceptionDetails` in `eval resp` of `log.txt`, then compare with `dist\inject.bundle.js` |
 | The panel does not react to clicks | The element sits in a drag area | Check that `no-drag` and `data-wt-act` are both present |
 | Token shows as missing | HttpOnly and no request seen yet | Switch to the atlas page so the app sends one request itself |
-| Frequent `80022` | Unknown. The app log shows it as the result code of the periodic socket `cr` ack (about every 30 s), so it is not only an HTTP error; request bursts or bad headers are other candidates | Run `tools\LogSummary.bat` (**the app log is in UTC**), then open the developer tools and press *Request stats*; paste the "ack" lines. See [API.en.md](docs/API.en.md#80022-network-busy) |
+| Frequent `80022` | Unknown. The app log shows it as the result code of the periodic socket `cr` ack (about every 30 s), so it is not only an HTTP error; request bursts or bad headers are other candidates | Run `tools\LogSummary.bat` (**the app log is in UTC**), then open the developer tools and press *Request stats* and paste the "ack" lines, then press *Copy timeline* and paste the JSON (since 1.3.1). See [API.en.md](docs/API.en.md#80022-network-busy) |
 | "Observer not running" in the statistics | The bat was not re-run, or the window was not ready | Re-run the bat and check `log.txt` for "observer ok" |
 | Names show up in Japanese / Simplified Chinese | Item names follow the **language of Tappo**, not the panel language; or an old version picked the wrong locale | Change the language in Tappo's settings; the version must be >= 1.2.18 (an old `wt_roles` cache is discarded automatically) |
 | The panel language is wrong | "Auto" follows the language of Tappo | Pick one by hand in the "Language" row at the top of the panel |
@@ -276,7 +279,7 @@ playwright install chromium
 python tests/smoke.py
 ```
 
-The tests run against a mock DOM and a fake API (navigation, switches and persistence, the scroll walls, request volume, names, headers, observer and 80022 events, the three languages &mdash; complete dictionaries, switching, following Tappo, an English sidebar &mdash; and the update notice), plus static checks of file hygiene and the dictionaries. They are **not** tests of the real app. See [docs/DEVELOPMENT.en.md](docs/DEVELOPMENT.en.md#9-tests).
+The tests run against a mock DOM and a fake API (navigation, switches and persistence, the scroll walls, request volume, names, headers, observer and 80022 events, the three languages &mdash; complete dictionaries, switching, following Tappo, an English sidebar &mdash; and the update notice), plus static checks of file hygiene and the dictionaries. They are **not** tests of the real app. On every push to `main`, GitHub Actions runs the tests (smoke tests on Ubuntu; every `.ps1` is parsed with Windows PowerShell 5.1 on Windows). See [docs/DEVELOPMENT.en.md](docs/DEVELOPMENT.en.md#9-tests).
 
 ## License
 

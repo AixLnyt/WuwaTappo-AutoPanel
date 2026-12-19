@@ -66,12 +66,26 @@
   // 伺服器時鐘差（毫秒）；讀不到伺服器 Date 標頭時為 0
   function SKEW_MS(){ return typeof SKEW === 'number' ? SKEW : 0; }
 
+  // 開箱失敗後的退避：連續錯誤越多等越久（base 秒起、每次加倍、上限 cap 秒，±20% 抖動）；成功一次就歸零。
+  // 沒有這個，登入失效、太密（10007）、未知錯誤碼或網路中斷時，主計時器每秒都會再「同步＋開箱」一次。
+  function errWait(base, cap){
+    S.errN = (S.errN || 0) + 1;
+    return Math.round(Math.min(cap, base * Math.pow(2, S.errN - 1)) * (0.8 + Math.random() * 0.4));
+  }
+
   function openOne(place, fixed, manual){
     if (S.busy) return Promise.resolve();
     S.busy = true;
     return refresh(true, true).then(function(){   // 開箱前一定同步（每 30 分鐘才一次）
       // 同步後才知道真正的冷卻時間；自動模式還沒到時間就不送請求
-      if (!manual && Date.now() + SKEW_MS() < Math.max(S.next[place] || 0, Number(S[place]) || 0) + 5000) return;
+      var due5 = Math.max(S.next[place] || 0, Number(S[place]) || 0) + 5000;
+      var wait5 = due5 - (Date.now() + SKEW_MS());
+      if (!manual && wait5 > 0) {
+        // 還沒到時間。只有「冷卻剛結束、正在等那多出來的 5 秒」才暫停到那一刻（不要每秒強制同步一次）；
+        // 冷卻其實還很久（例如剛開機、尚未同步）就單純返回，不能設全域暫停，否則會連帶延後別的動作（另一側寶箱、自動合成）。
+        if (wait5 <= 6000) S.gap = Date.now() + wait5 + 200;
+        return;
+      }
       // click_num：官方客戶端送的是「目前累計總點數」，伺服器以「總點數 − 已消耗」判斷可用點數是否 ≥ 1000。
       // 可用點數足夠時不再每次 +1000（不虛增點數）；不足或曾收到 70005 才補 1000。
       var cn = Math.floor(fixed || 0);
@@ -82,15 +96,18 @@
         var base = (S.bump || avail < 1000) ? S.total + 1000 : S.total;
         cn = Math.floor(base + (S.margin || 200));
       }
+      var tot0 = S.total, mar0 = S.margin || 200;
+      evt('pre', { p: place, tot: S.total, con: S.consume, l: Number(S.left) || 0, r: Number(S.right) || 0 });
       return api('chests/open', { method: 'POST', body: { place: place, click_num: cn } }).then(function(j){
         var c = Number(j.code);
+        evt('open', { p: place, tot: tot0, cn: cn, d: cn - tot0, m: mar0, code: c, man: !!manual });
         if (c === 0 || c === 200) {
           S.total = cn;
           S.consume += 1000;
           if (S.autoSynth) S.synthDue = Date.now() + 15000;
           S.bump = false;
           S.margin = Math.max(200, Math.floor((S.margin || 200) / 2));
-          S.fail = 0;
+          S.fail = 0; S.errN = 0;
           var d = j.data || {};
           var txt = d.asset_name ? 'asset_id=' + d.asset_id + ' asset_name=' + d.asset_name + ' rarity_type=' + (d.rarity_type || '') : '';
           log(tr('open.ok', placeLabel(place), cn));
@@ -119,11 +136,30 @@
         if (c === 70003) { S.margin = Math.min(4000, (S.margin || 200) * 2); S.gap = Date.now() + 8000; log(tr('open.70003', S.margin)); return refresh(true, true); }
         if (c === 10038) { S.gap = Date.now() + 8000; log(tr('open.10038')); return refresh(true, true); }
         if (c === 70005) { S.bump = true; S.gap = Date.now() + 8000; log(tr('open.70005')); return refresh(true, true); }
-        if (c === 10002 || c === 10003 || c === 10007 || c === 90002) { log(tr('open.login', c)); return; }
-        if (c === 60003) { log(tr('open.locked')); return; }
-        log(tr('open.fail', c, j.msg || j.message || ''));
+        if (c === 10002 || c === 10003 || c === 10007 || c === 90002) {
+          // 登入失效或請求太密：全域暫停，越連續越久（10007 起點 120 秒，其餘 60 秒；上限 600 秒），不要每秒重送
+          var w1 = errWait(c === 10007 ? 120 : 60, 600);
+          S.gap = Date.now() + w1 * 1000;
+          log(tr('open.login', c) + tr('open.wait', w1));
+          return;
+        }
+        if (c === 60003) {
+          var w2 = errWait(300, 1800);
+          S.next[place] = Date.now() + w2 * 1000;   // 只延後這一側的寶箱
+          S.gap = Date.now() + 3000;
+          log(tr('open.locked') + tr('open.wait', w2));
+          return;
+        }
+        var w3 = errWait(60, 600);
+        S.next[place] = Date.now() + w3 * 1000;   // 只延後這一側的寶箱
+        S.gap = Date.now() + 3000;
+        log(tr('open.fail', c, j.msg || j.message || '') + tr('open.wait', w3));
       });
-    }).catch(function(e){ log(tr('open.err', e.message)); })
+    }).catch(function(e){
+        var w4 = errWait(15, 120);
+        S.gap = Date.now() + w4 * 1000;
+        log(tr('open.err', e.message) + tr('open.wait', w4));
+      })
       .then(function(){ S.busy = false; });
   }
 

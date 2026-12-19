@@ -121,6 +121,7 @@ Other files: `observer.js` (the observe-only script, see §6), `src/style.css`, 
 | `wt_roles` | Character name table cache (`{v:2, loc, n}`; raise `v` when the parsing logic changes) |
 | `wt_cfg` | User settings `{run, autoSynth, lang}` (`lang` is `auto` / `zh-TW` / `zh-CN` / `en`) |
 | `wt_upd_hide` | The version of the update notice the user hid with "Later" |
+| `wt_evt` | Structured events (`pre` / `open` / `busy`), the latest 400, for lining up times for 80022; "Copy timeline" exports them |
 | `wt_busy` | Events where we received 80022 `{t, w(action), o(our requests in the last 60 s), n(native)}`, the latest 50 |
 | `wt_net:<route>` | Native request statistics written by `observer.js`, one per window |
 | `wt_frid` | The fixed FRID of old versions, no longer used |
@@ -175,6 +176,7 @@ Developer tools (expand by clicking the panel title 5 times):
 | Button | What it does |
 |---|---|
 | Request stats | Endpoints hit by this tool and by native windows, non-zero codes, recent 80022, toast times, WebSocket connections / disconnects, Pinia |
+| Copy timeline | Exports JSON (events, `wt_busy`, per-minute counts of the native WebSocket, toast times, ack samples; no token; includes the time zone) |
 | Copy native style | Copies the CSS of the native frame and scrollbar and the computed style of key elements to the clipboard |
 | Reload / probe images / probe names | Diagnostics for the atlas, the image mapping and the name sources |
 | Manual open | Sends one open request right now, ignoring the cooldown |
@@ -275,3 +277,20 @@ The user-side notice logic is in `inject.ps1` (`Get-UpdateInfo`, `Set-PanelUpdat
 2. Push to GitHub. **Note:** without a Release, users get the notice as soon as the version number on the `main` branch changes, so push this change only when you are ready for everybody to update.
 3. It is recommended to also create a Release on GitHub (tag like `v1.3.1`, with the zip attached): the user's notice looks at the Release first, and the download link then points directly at the Release page.
 4. GitHub's anonymous API allows 60 requests per hour per IP; this tool queries at most once every 12 hours and never reaches that.
+
+### Automation (GitHub Actions, since 1.3.1)
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `ci.yml` → `smoke` | push to `main`, Pull Request | Ubuntu: installs Playwright and Chromium, assembles the bundle and runs `node --check`, runs `tests/smoke.py` |
+| `ci.yml` → `parse` | same | **Windows PowerShell 5.1** (`shell: powershell`) parses every `.ps1` with `Parser::ParseFile`. Not PowerShell 7 on Ubuntu: what 7 parses, 5.1 may not |
+| `ci.yml` → `encoding` | same | `.ps1` must have a UTF-8 BOM; `.bat` must be pure ASCII |
+| `ci.yml` → `hygiene` | same | trailing whitespace |
+| `release.yml` | push of a `v*` tag | Checks that the tag matches the version in `src/00-config.js` (a tag containing `-` is a pre-release and skips that), packs with `git archive`, writes `SHA256SUMS.txt`, confirms the `.bat` / `.ps1` in the zip use CRLF, creates the Release (with generated notes) |
+
+Points to remember:
+
+- **GitHub uses the workflow from the commit that is tagged,** so `release.yml` must already be in the commit the tag points to; you cannot tag first and add the workflow later. For the first release, commit the workflows together with this version, make sure CI is green, then tag.
+- `.gitattributes` makes `.bat` and `.ps1` always CRLF, and `git archive` (the Release zip) applies it too. After adding the file, re-normalise the existing files once: `git add --renormalize .`, then commit.
+- Do not create the Release by hand: a hand-made one has no `SHA256SUMS.txt` and no version check. To redo one, delete the tag and the Release and push again (`git tag -d vX.Y.Z`, `git push origin :refs/tags/vX.Y.Z`).
+- The workflows were only verified in the sandbox for YAML and the shell steps; the Windows jobs have not run on a real runner. Look at the Actions tab after the first push; failures are annotated with `::error` on the file and line.

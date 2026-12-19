@@ -31,7 +31,7 @@
   window.__wt = {
     v: V, place: mount, state: S, api: api, open: openOne, synth: synth,
     atlas: loadAtlas, catalog: loadCatalog, probe: probe, names: probeNames, refresh: refresh, log: log, img: imgUrl,
-    setLang: setLang, lang: function(){ return LANG; }, tr: tr
+    setLang: setLang, lang: function(){ return LANG; }, tr: tr, timeline: timeline
   };
 
   // 每秒檢查一次。自動開箱與自動合成各有開關、互相獨立；有請求進行中（busy）或在退避期間（gap）都先等

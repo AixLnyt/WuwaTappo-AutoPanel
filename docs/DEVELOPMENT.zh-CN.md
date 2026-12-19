@@ -121,6 +121,7 @@ HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments
 | `wt_roles` | 角色名称表缓存（`{v:2, loc, n}`；改解析逻辑时升 `v`） |
 | `wt_cfg` | 用户设置 `{run, autoSynth, lang}`（`lang` 是 `auto`／`zh-TW`／`zh-CN`／`en`） |
 | `wt_upd_hide` | 用户按“稍后”隐藏的更新提示版本号 |
+| `wt_evt` | 结构化事件（`pre`／`open`／`busy`），最近 400 笔，给 80022 对时间用；“复制时间轴”会汇出 |
 | `wt_busy` | 我方收到 80022 的事件 `{t, w(动作), o(我方近 60 秒请求数), n(原生)}`，最近 50 笔 |
 | `wt_net:<路由>` | `observer.js` 写的原生请求统计，一个窗口一份 |
 | `wt_frid` | 旧版固定 FRID，已不使用 |
@@ -175,6 +176,7 @@ HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments
 | 按钮 | 做什么 |
 |---|---|
 | 请求统计 | 本工具与原生各打了哪些端点、非 0 响应码、最近的 80022、提示窗口出现时间、WebSocket 连接与中断、Pinia |
+| 复制时间轴 | 汇出 JSON（事件、`wt_busy`、原生 WebSocket 每分钟计数、提示窗口时间、ack 样本；不含令牌；含时区） |
 | 复制原生样式 | 把原生外框与滚动条的 CSS 与关键元素的 computed style 复制到剪贴板 |
 | 重新加载／探测图片／探测名称 | 图鉴、图片对映、名称来源的诊断 |
 | 手动开箱 | 立刻送一次开箱，不管冷却 |
@@ -275,3 +277,20 @@ python tests/smoke.py
 2. 推到 GitHub。**注意**：没有建立 Release 时，`main` 分支的版本号一更新，用户就会被提示——所以请在准备好让大家更新时才 push 这个变更。
 3. 建议另外在 GitHub 建立 Release（tag 用 `v1.3.1` 这种格式，附上 zip）：用户的提示会优先看 Release，下载链接也会直接指到 Release 页面。
 4. GitHub 匿名 API 每小时每个 IP 有 60 次的上限；本工具每 12 小时最多查一次，不会碰到。
+
+### 自动化（GitHub Actions，1.3.1 起）
+
+| Workflow | 触发 | 做什么 |
+|---|---|---|
+| `ci.yml` → `smoke` | 推到 `main`、Pull Request | Ubuntu：安装 Playwright 与 Chromium，组装 bundle 并 `node --check`，跑 `tests/smoke.py` |
+| `ci.yml` → `parse` | 同上 | **Windows PowerShell 5.1**（`shell: powershell`）用 `Parser::ParseFile` 解析所有 `.ps1`。不用 Ubuntu 的 PowerShell 7：7 能解析的写法 5.1 不一定能 |
+| `ci.yml` → `encoding` | 同上 | `.ps1` 必须有 UTF-8 BOM；`.bat` 必须纯 ASCII |
+| `ci.yml` → `hygiene` | 同上 | 行尾空白 |
+| `release.yml` | 推 `v*` 的 tag | 检查 tag 与 `src/00-config.js` 的版本一致（含 `-` 的 tag 视为预发行版而略过）、`git archive` 打包、产生 `SHA256SUMS.txt`、确认 zip 里的 `.bat`／`.ps1` 是 CRLF、建立 Release（自动产生说明） |
+
+要点：
+
+- **GitHub 用“被 tag 的那个 commit”里的 workflow**，所以 `release.yml` 必须已经在 tag 指向的 commit 上，不能先 tag 后补 workflow。第一次发布请先把 workflow 与这一版 commit 并确认 CI 全绿，再 tag。
+- `.gitattributes` 让 `.bat`、`.ps1` 一律 CRLF，且 `git archive`（Release 的 zip）也会套用。新增这个文件之后，已经存在的文件要重新正规化一次：`git add --renormalize .`，再 commit。
+- Release 不要手动建：手动建的不会有 `SHA256SUMS.txt`、也不会检查版本一致。要重发就删掉 tag 与 Release 再推一次（`git tag -d vX.Y.Z`、`git push origin :refs/tags/vX.Y.Z`）。
+- 这些 workflow 只在沙箱验证过 YAML 与 shell 步驟，Windows 的 job 没有在真实 runner 跑过；第一次推送后看 Actions 标签页，失败的消息会用 `::error` 标在文件与行号上。

@@ -6,6 +6,7 @@
 這不是真實 app 的測試；真實環境只能靠執行紀錄驗證。
 """
 import json
+import re as _re
 import pathlib
 import sys
 
@@ -52,6 +53,8 @@ window.fetch = function (u, o) {
         character: { '1209': '莫寧', '1109': '洛瑟菈', 'role_1304_1007.png': '桃夭灼灼' },
         emote: { happy: '開心', triumph: '得逞', 'emote_effort.png': '阿布 · 用力' }, series: { '1001': '經典', '1006': 'Miratsu' },
         accessory: { '1089': '巨布偶' }, web: {}, default: {} });
+  if (/chests\\/open/.test(u) && window.__openFail) { window.__posts.push(JSON.parse(o.body)); return Promise.reject(new TypeError('Failed to fetch')); }
+  if (/chests\\/open/.test(u) && window.__openCode) { window.__posts.push(JSON.parse(o.body)); return R({ code: window.__openCode, data: {} }); }
   if (/chests\\/open/.test(u) && window.__open80022) { window.__open80022 = 0; return R({ code: 80022, data: {} }); }
   if (/chests\\/open/.test(u) && window.__open70003) { window.__open70003 = 0; window.__posts.push(JSON.parse(o.body)); return R({ code: 70003, data: {} }); }
   if (/chests\\/open/.test(u)) { window.__posts.push(JSON.parse(o.body));
@@ -274,6 +277,7 @@ def main():
         b, pg = page(pw, MOCK_API)
         pg.evaluate(OBSERVER)
         pg.evaluate("""(()=>{const w=new WebSocket('ws://127.0.0.1:9'); window.__w=w;
+            try{w.send('42["rc",1]')}catch(e){}
             try{w.send('42["cr",1]')}catch(e){}
             w.dispatchEvent(new MessageEvent('message',{data:'431[{"code":80022,"uid":123456789012}]'}));
             w.dispatchEvent(new MessageEvent('message',{data:'432["ok"]'}));
@@ -284,6 +288,8 @@ def main():
         check('二進位訊息有計數', st['ws']['inn'].get('(binary)') == 1, st['ws']['inn'])
         check('ack 樣本與樣式被記下且長數字遮蔽', len(st['ws']['ack']) == 2 and '#' in st['ws']['ack'][0]['s'] and sum(st['ws']['sh'].values()) == 2, st['ws'])
         check('含 80022 的 ack 也進 err', any(e['e'] == '(ack)' for e in st['ws']['err']), st['ws']['err'])
+        bk = list(st['ws'].get('min', {}).values())
+        check('觀察器記每分鐘的 rc／cr／ack 計數與含 800xx 的訊息數', len(bk) == 1 and bk[0].get('ro') == 1 and bk[0].get('co') == 1 and bk[0].get('ak') == 2 and bk[0].get('e') == 1, bk)
         b.close()
 
         # 9. 多語言：繁體中文／简体中文／English、跟著 Tappo 的語言、不依賴原生按鈕文字、更新提示
@@ -365,8 +371,78 @@ def main():
         check('更新提示無 JS 例外', not pg.errors, pg.errors)
         b.close()
 
+        # 10. 80022 的資料：結構化事件與「複製時間軸」
+        b, pg = page(pw, MOCK_API)
+        pg.evaluate(BUNDLE)
+        pg.evaluate("fetch('https://x/y',{headers:{Authorization:'Bearer '+'a'.repeat(64)}})")
+        pg.clock.run_for(3000)
+        pg.evaluate("document.querySelector('[data-wt-act=\"open_left\"]').dispatchEvent(%s)" % PD)
+        pg.clock.run_for(4000)
+        ev = json.loads(pg.evaluate("localStorage.getItem('wt_evt') || '[]'"))
+        kinds = [e['k'] for e in ev]
+        check('開箱前後各記一筆事件（pre、open）', 'pre' in kinds and 'open' in kinds, kinds)
+        op = next((e for e in ev if e['k'] == 'open'), {})
+        check('open 事件含位置、送出的 click_num、與伺服器總點數的差（d）、餘裕、回應碼', op.get('p') == 'left' and 'cn' in op and 'tot' in op and op.get('d') == op.get('cn', 0) - op.get('tot', 0) and op.get('d', 0) >= 200 and 'code' in op, op)
+        tl = pg.evaluate("window.__wt.timeline()")
+        tj = json.loads(tl)
+        v_src = _re.search(r"var V = '([^']+)'", (ROOT / 'src' / '00-config.js').read_text(encoding='utf-8')).group(1)
+        check('時間軸匯出是合法 JSON，含版本、時區、事件、每分鐘計數、提示視窗', tj.get('v') == v_src and 'tz' in tj and tj.get('evt') and 'min' in tj and 'toast' in tj, list(tj))
+        check('時間軸匯出不含權杖與標頭', 'a' * 20 not in tl and 'Bearer' not in tl and 'Authorization' not in tl)
+        pg.evaluate("document.querySelector('[data-wt-act=\"timeline\"]').dispatchEvent(%s)" % PD)
+        pg.clock.run_for(500)
+        check('「複製時間軸」按鈕可按、沒有 JS 例外', not pg.errors, pg.errors)
+        b.close()
+
+        # 11. 開箱失敗時的退避：不能每秒重送（外部審查指出的缺口；程式碼與測試都已確認）
+        def due_page(left_ago_ms):
+            b_, pg_ = page(pw, MOCK_API + "window.__me = { total_click_count: 5000, total_click_consume: 1000, left_treasure_chest: Date.now() - %d, right_treasure_chest: Date.now() + 900000 };" % left_ago_ms)
+            pg_.evaluate(BUNDLE)
+            pg_.evaluate("fetch('https://x/y',{headers:{Authorization:'Bearer '+'a'.repeat(64)}})")
+            return b_, pg_
+        me_calls = lambda pg_: pg_.evaluate("Object.entries(window.__calls).filter(([k]) => /user\\/me/.test(k)).reduce((a, [, v]) => a + v, 0)")
+        # 11a. 登入失效（10003）：第一次之後至少暫停 48 秒，之後越等越久
+        b, pg = due_page(60000)
+        pg.evaluate("window.__openCode = 10003")
+        pg.clock.run_for(40000)
+        n40 = len(pg.evaluate('window.__posts'))
+        check('收到 10003 後 40 秒內只送 1 次開箱（不是每秒重送）', n40 == 1, n40)
+        pg.clock.run_for(80000)
+        n120 = len(pg.evaluate('window.__posts'))
+        check('第二次等得更久：120 秒內共 2 次', n120 == 2, n120)
+        check('登入失效期間 user/me 同步量也受控（120 秒內 <= 6）', me_calls(pg) <= 6, me_calls(pg))
+        b.close()
+        # 11b. 太密（10007）、未知錯誤碼、寶箱尚未解鎖（60003）：不重送
+        for code in (10007, 12345, 60003):
+            b, pg = due_page(60000)
+            pg.evaluate("window.__openCode = %d" % code)
+            pg.clock.run_for(40000)
+            check('收到 %d 後 40 秒內只送 1 次開箱' % code, len(pg.evaluate('window.__posts')) == 1, pg.evaluate('window.__posts'))
+            b.close()
+        # 11c. 網路錯誤（fetch 失敗）：退避，不是每秒重送
+        b, pg = due_page(60000)
+        pg.evaluate("window.__openFail = 1")
+        pg.clock.run_for(30000)
+        nf = len(pg.evaluate('window.__posts'))
+        check('網路錯誤時 30 秒內最多重試 2 次', 1 <= nf <= 2, nf)
+        b.close()
+        # 11d. 冷卻剛結束、還沒到「多等 5 秒」：不要每秒做一次強制同步
+        b, pg = due_page(500)
+        pg.clock.run_for(4000)
+        check('冷卻剛結束的前 4 秒還不送出', len(pg.evaluate('window.__posts')) == 0)
+        check('等待的 4 秒內 user/me 不超過 3 次（原本每秒一次）', me_calls(pg) <= 3, me_calls(pg))
+        pg.clock.run_for(4000)
+        check('過了 5 秒後送出開箱', len(pg.evaluate('window.__posts')) == 1, pg.evaluate('window.__posts'))
+        b.close()
+        # 11e. 冷卻還很久（例如剛開機、還沒同步）時，不能因此設全域暫停（會延後另一側寶箱與自動合成）
+        b, pg = page(pw, MOCK_API)
+        pg.evaluate(BUNDLE)
+        pg.evaluate("fetch('https://x/y',{headers:{Authorization:'Bearer '+'a'.repeat(64)}})")
+        pg.clock.run_for(3500)
+        gap_ahead = pg.evaluate("window.__wt.state.gap - Date.now()")
+        check('冷卻還很久時沒有設全域暫停（S.gap 不在未來）', gap_ahead <= 0, gap_ahead)
+        b.close()
+
         # 8. 靜態檢查（沙盒跑不了 PowerShell，至少確認檔案衛生、括號與引號配對）
-        import re as _re
         bat = (ROOT / 'WuwaTappoAuto.bat').read_bytes()
         check('WuwaTappoAuto.bat 純 ASCII（cmd 會把中文讀成亂碼）', all(c < 128 for c in bat))
         for f in sorted((ROOT / 'tools').glob('*.bat')):
@@ -416,6 +492,28 @@ def main():
         check('選單用到的 key 都在字典裡', pused <= set(p_en), sorted(pused - set(p_en)))
         check('選單英文字典沒有中文（語言名稱 menu.7 除外）', not any(_re.search(r'[\u3400-\u9fff]', v) for k, v in p_en.items() if k != 'menu.7'))
         check('選單簡體字典沒有明顯的繁體字（語言名稱 menu.7 除外）', not any(c in ''.join(v for k, v in p_cn.items() if k != 'menu.7') for c in '體開點數錄從應變設選項寶'))
+        # GitHub Actions、.gitattributes、版本一致
+        ci_t = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+        rel_t = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
+        check('ci.yml：Ubuntu 跑煙霧測試（先安裝 Playwright 與 Chromium）', 'runs-on: ubuntu-latest' in ci_t and 'pip install playwright' in ci_t and 'playwright install' in ci_t and 'python tests/smoke.py' in ci_t)
+        check('ci.yml：用 Windows PowerShell 5.1 解析 .ps1 並檢查 BOM／ASCII', 'runs-on: windows-latest' in ci_t and 'shell: powershell' in ci_t and 'ParseFile' in ci_t and '0xEF' in ci_t and '*.bat' in ci_t)
+        check("release.yml：只在 v* tag 觸發、檢查 tag 與版本一致、附 SHA256SUMS、自動產生說明", "tags: ['v*']" in rel_t and 'SHA256SUMS.txt' in rel_t and 'generate_release_notes: true' in rel_t and 'src/00-config.js' in rel_t)
+        try:
+            import yaml as _y
+            for _f in ('ci.yml', 'release.yml'):
+                _y.safe_load((ROOT / '.github' / 'workflows' / _f).read_text(encoding='utf-8'))
+            check('workflow 檔案是合法 YAML', True)
+        except ImportError:
+            pass
+        ga = (ROOT / '.gitattributes').read_text(encoding='utf-8')
+        check('.gitattributes：.bat 與 .ps1 一律 CRLF、發佈 zip 排除 .github', '*.bat text eol=crlf' in ga and '*.ps1 text eol=crlf' in ga and '.github/ export-ignore' in ga)
+        ver = _re.search(r"var V = '([^']+)'", (ROOT / 'src' / '00-config.js').read_text(encoding='utf-8')).group(1)
+        vers = {}
+        for _f in ('README.md', 'README.zh-CN.md', 'README.en.md'):
+            vers[_f] = ('version-' + ver) in (ROOT / _f).read_text(encoding='utf-8')
+        for _f in ('CHANGELOG.md', 'CHANGELOG.zh-CN.md', 'CHANGELOG.en.md'):
+            vers[_f] = ('## ' + ver + '\n') in (ROOT / _f).read_text(encoding='utf-8').replace('\r\n', '\n')
+        check('版本號（%s）與三份 README 徽章、三份 CHANGELOG 一致' % ver, all(vers.values()), vers)
         # 說明文件：每份都有三種語言、簡體要和繁體原稿同步、連結與錨點都要存在
         import make_zh_cn as _mz
         docs_all = ['README', 'CHANGELOG', 'docs/API', 'docs/DEVELOPMENT', 'docs/INTERNALS', 'docs/RELATED']

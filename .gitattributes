@@ -1,0 +1,9 @@
+# 換行字元：.bat 與 .ps1 一律 CRLF（cmd 遇到只有 LF 的 .bat 可能找不到標籤）；其餘由 git 自動處理
+* text=auto
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.svg text
+# 發佈的 zip（git archive）不要包含這些
+.github/ export-ignore
+.gitattributes export-ignore

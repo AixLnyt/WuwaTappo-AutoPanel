@@ -102,6 +102,7 @@
     dumpStyles: function(){ dumpNativeStyles(); },
     copyHist: copyHist,
     clearHist: function(){ HIST = []; saveHist(); render(true); },
+    timeline: function(){ copyText(timeline(), tr('flash.copied')); },
     lang_auto: function(){ setLang('auto'); },
     'lang_zh-TW': function(){ setLang('zh-TW'); },
     'lang_zh-CN': function(){ setLang('zh-CN'); },

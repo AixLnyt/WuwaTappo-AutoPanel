@@ -16,6 +16,18 @@
   var LOG = [], ERR = '', HIST = [];
 
   try { HIST = JSON.parse(localStorage.getItem('wt_hist') || '[]'); } catch(e) { HIST = []; }
+  // 結構化事件（給 80022 的時間對照用；最近 400 筆，存在 localStorage.wt_evt）。
+  // k 是種類：pre（開箱前同步到的狀態）、open（開箱結果，d＝送出的 click_num 比伺服器總點數多多少）、busy（我們收到 80022）
+  var EVT = [];
+  try { EVT = JSON.parse(localStorage.getItem('wt_evt') || '[]'); } catch(e){}
+  function evt(k, d){
+    var o = { t: Date.now(), k: k };
+    for (var x in d) o[x] = d[x];
+    EVT.push(o);
+    if (EVT.length > 400) EVT = EVT.slice(-400);
+    try { localStorage.setItem('wt_evt', JSON.stringify(EVT)); } catch(e){}
+  }
+
   function saveHist(){
     if (HIST.length > 400) HIST.length = 400;
     try { localStorage.setItem('wt_hist', JSON.stringify(HIST)); } catch(e){}

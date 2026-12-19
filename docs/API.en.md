@@ -141,7 +141,7 @@ The app pops up a toast window (`#/toast`) saying "Network busy, please try agai
 
 **Next steps (in order)**
 
-1. Run 1.2.24 or later until a toast appears (or the log shows an `80022` ack), immediately open the developer tools and press "Request stats", and paste "WebSocket ack / connect error shapes" and "latest acks". With the real content of the ack we can tell who produces the code.
+1. Run 1.2.24 or later until a toast appears (or the log shows an `80022` ack), immediately open the developer tools and press "Request stats", and paste "WebSocket ack / connect error shapes" and "latest acks". With the real content of the ack we can tell who produces the code. Since 1.3.1 please also press "Copy timeline" and paste the JSON: it contains, for each of our openings, how far the `click_num` we sent was above the server total, the per-minute counts of `rc` / `cr` / acks and the toast times, so it can be lined up directly with the app log (UTC).
 2. Controlled experiment (same length each, e.g. 3 hours; count the error codes of `ack cr` and the toasts): A = `RestoreDefaults.bat`, then just open the app, no injection; B = injected but "Auto open" off; C = injected with "Auto open" on. A against B shows whether the observer and panel matter, B against C whether auto-open matters.
 3. After each run, run `tools\LogSummary.bat` (since 1.2.24 it lists per-day counts, gaps and the sequence of codes), remembering the log time is UTC.
 
@@ -219,6 +219,7 @@ The `rarity` field of the API is inconsistent in case (`common`, `Uncommon`, `Ra
 | Synthesis | 2.5 s between steps; stops immediately on `80022` |
 | Atlas / image catalog | Once each at start-up; retried every 120 s only on failure |
 | `80022` back-off | About 60 → 120 → 240 → 300 s (±20%), all automatic requests pause meanwhile |
+| Back-off after a failed opening | Login expiry (`10002` / `10003` / `90002`) starts at 60 s, `10007` at 120 s, network errors at 15 s, doubling each time up to 600 / 600 / 120 s (±20%), pausing everything; `60003` (300 s start, cap 1800 s) and unknown codes only delay that side's chest; reset after a success (since 1.3.2) |
 
 ## 7. Tauri IPC permissions (panel window, historical measurements)
 

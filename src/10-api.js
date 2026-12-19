@@ -22,7 +22,7 @@
   }
   // 讀取 observer.js 寫在 localStorage 的原生請求統計（各視窗一份：wt_net:<路由>）
   function readObs(){
-    var o = { cnt: {}, err: {}, ev: [], ts: [], frids: [], cids: {}, hn: {}, wins: [], live: [], ws: { host: '', inn: {}, out: {}, err: [], ack: [], sh: {}, cl: [], n: 0 }, pinia: {}, toast: [] };
+    var o = { cnt: {}, err: {}, ev: [], ts: [], frids: [], cids: {}, hn: {}, wins: [], live: [], ws: { host: '', inn: {}, out: {}, err: [], ack: [], sh: {}, min: {}, cl: [], n: 0 }, pinia: {}, toast: [] };
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
@@ -45,6 +45,7 @@
           for (x in s.ws.out) o.ws.out[x] = (o.ws.out[x] || 0) + s.ws.out[x];
           o.ws.err = o.ws.err.concat(s.ws.err || []);
           o.ws.ack = o.ws.ack.concat(s.ws.ack || []);
+          for (x in s.ws.min) { var mb = o.ws.min[x] = o.ws.min[x] || {}; for (var y in s.ws.min[x]) mb[y] = (mb[y] || 0) + s.ws.min[x][y]; }
           for (x in s.ws.sh) o.ws.sh[x] = (o.ws.sh[x] || 0) + s.ws.sh[x];
           o.ws.cl = o.ws.cl.concat(s.ws.cl || []);
           o.ws.n += s.ws.n || 0;
@@ -62,10 +63,28 @@
       try {
         var a = JSON.parse(localStorage.getItem('wt_busy') || '[]');
         a.push({ t: Date.now(), w: where, o: our, n: nat });
+        evt('busy', { w: where, o: our, n: nat });
         localStorage.setItem('wt_busy', JSON.stringify(a.slice(-50)));
       } catch(e){}
     }
     return tr('busy.note', our, nat);
+  }
+  // 時間軸匯出（給 80022 對時間用）：我們的開箱事件、80022、原生 WebSocket 每分鐘計數、提示視窗時間、ack 樣本。
+  // 不含權杖與請求內容。所有時間是毫秒時間戳；tz 是本機時區（分鐘，+480＝UTC+8），對 app 日誌（UTC）時用。
+  function timeline(){
+    var o = readObs(), busy = [];
+    try { busy = JSON.parse(localStorage.getItem('wt_busy') || '[]'); } catch(e){}
+    var mins = Object.keys(o.ws.min).sort().map(function(k){
+      var b = { t: Number(k) * 60000 };
+      for (var x in o.ws.min[k]) b[x] = o.ws.min[k][x];
+      return b;
+    });
+    return JSON.stringify({
+      v: V, lang: LANG, now: Date.now(), tz: -new Date().getTimezoneOffset(),
+      state: { total: S.total, consume: S.consume, margin: S.margin, run: S.run, autoSynth: S.autoSynth },
+      evt: EVT, busy: busy, min: mins, toast: o.toast.slice(-50), wsErr: o.ws.err.slice(-10),
+      ack: o.ws.ack.slice(-6), shapes: o.ws.sh, close: o.ws.cl.slice(-30)
+    });
   }
   function netStats(){
     var mins = Math.max(1, Math.round((Date.now() - NET.t0) / 60000));

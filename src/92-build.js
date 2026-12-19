@@ -156,7 +156,7 @@
       buttons.forEach(function(d){ r.appendChild(btn(d[0], d[1])); });
       dev.appendChild(r);
     }
-    devRow('dev.diag', [['dev.netStats', 'netStats'], ['dev.dumpStyles', 'dumpStyles']]);
+    devRow('dev.diag', [['dev.netStats', 'netStats'], ['dev.dumpStyles', 'dumpStyles'], ['dev.timeline', 'timeline']]);
     devRow('dev.atlas', [['dev.reload', 'loadAtlas'], ['dev.probe', 'probe'], ['dev.probeNames', 'probeNames']]);
     devRow('dev.manual', [['place.left', 'open_left'], ['place.right', 'open_right']]);
     host.appendChild(dev);

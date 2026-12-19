@@ -1,0 +1,95 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    # 面板（JavaScript）的煙霧測試與靜態檢查：模擬 DOM、假 API，不是真實 app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: syntax of the assembled bundle
+        run: |
+          python tests/build_bundle.py
+          node --check dist/inject.bundle.js
+          node --check observer.js
+      - name: smoke tests
+        run: python tests/smoke.py
+
+  parse:
+    # 用 Windows PowerShell 5.1（不是 PowerShell 7）解析所有 .ps1：我們實際跑在 5.1 上
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: parse with 5.1
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          $bad = 0
+          Get-ChildItem -Recurse -Include *.ps1,*.psm1 | ForEach-Object {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            foreach ($e in $errors) {
+              Write-Host ("::error file={0},line={1}::{2}" -f $e.Extent.File, $e.Extent.StartLineNumber, $e.Message)
+              $bad = 1
+            }
+          }
+          if ($bad) { exit 1 }
+
+  encoding:
+    # .ps1 必須有 UTF-8 BOM（5.1 靠它讀中文）；.bat 必須純 ASCII（cmd 會把中文讀成亂碼）
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ps1 needs BOM, bat needs ASCII
+        shell: powershell
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Include *.ps1 | ForEach-Object {
+            $b = [System.IO.File]::ReadAllBytes($_.FullName)
+            if (-not ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)) {
+              Write-Host ("::error file={0}::missing UTF-8 BOM" -f $_.FullName)
+              $bad = 1
+            }
+          }
+          Get-ChildItem -Recurse -Include *.bat,*.cmd | ForEach-Object {
+            $b = [System.IO.File]::ReadAllBytes($_.FullName)
+            for ($i = 0; $i -lt $b.Length; $i++) {
+              if ($b[$i] -gt 0x7F) {
+                Write-Host ("::error file={0}::non-ASCII byte 0x{1:X2} at offset {2}" -f $_.FullName, $b[$i], $i)
+                $bad = 1
+                break
+              }
+            }
+          }
+          if ($bad) { exit 1 }
+
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: trailing whitespace
+        run: |
+          bad=0
+          while IFS= read -r f; do
+            if grep -nP '[ \t]+\r?$' "$f" > /tmp/hits; then
+              while IFS= read -r l; do echo "::error file=$f::trailing whitespace: $l"; done < /tmp/hits
+              bad=1
+            fi
+          done < <(git ls-files '*.ps1' '*.js' '*.json' '*.md' '*.yml' '*.yaml' '*.svg')
+          exit $bad
