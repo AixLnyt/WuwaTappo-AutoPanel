@@ -9,6 +9,12 @@ Version numbers match `V` in `src/00-config.js`. Newest first. ⚠️ marks a pr
 - **1.0.0–1.2.7:** taken from the records left by an earlier conversation (another AI assistant); the format and details follow the original and were not re-checked. That conversation later moved to another chat, so the details of 1.2.8 are lost and only the outline from the handover document remains.
 - **From 1.2.9:** compiled from the actual changes after taking over, and run against the mock DOM and fake API (see `tests/`).
 
+## 1.3.3
+- **Fix: when the local clock differs from the server's by a few seconds, the wait still forced a sync every second** (a follow-up to 1.3.2). `openOne` set a pause only when the wait was 6 seconds or less, but the timer fires on local time; with the local clock 12 seconds ahead of the server, the real wait is about 16.5 seconds, which is over the limit, so no pause was set and `user/me` was synced every second. A new test (the response `Date` header 12 seconds behind) made 11 syncs in 10 seconds on 1.3.2; with the limit raised to 30 seconds it makes 4 or fewer, and the opening is still sent on time.
+- Docs: the README has a new "Support status" table (✅ done / 🚧 in progress / ❌ not supported). The evidence levels in the technical docs (✅ / 🔶 / ❓) are unchanged; they are a separate set of marks. The README and docs now use `docs/assets/logo.png`, compressed to 512 px.
+- CI: `actions/checkout` and `actions/setup-python` in the workflows moved to the major versions that run on Node 24, which removes the Node 20 deprecation warnings.
+- Tests 129 → 132.
+
 ## 1.3.2
 - **Fix: no back-off after a failed opening, so it was retried every second** (found by an outside review reading the code; I wrote tests that reproduce it on 1.3.1 and it was **confirmed**). The error branches of `openOne` logged a line and returned without setting a pause, while the main timer runs "forced sync + open" again every second:
   - Login expired (`10002` / `10003` / `90002`), too many requests (`10007`), chest not unlocked (`60003`), an unknown error code, a network failure (fetch failing): in the tests 1.3.1 resent the opening 40 times in 40 seconds, with a sync request every second as well (about 2 requests per second until the state changed).

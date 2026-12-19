@@ -46,7 +46,7 @@ window.fetch = function (u, o) {
   window.__calls[k] = (window.__calls[k] || 0) + 1;
   if (o && o.headers && o.headers['X-BLM-FRID']) window.__frids.push(o.headers['X-BLM-FRID']);
   const R = (b) => Promise.resolve(new Response(typeof b === 'string' ? b : JSON.stringify(b),
-                                                 { status: 200, headers: { 'content-type': 'application/json' } }));
+                                                 { status: 200, headers: Object.assign({ 'content-type': 'application/json' }, window.__dateOff ? { 'Date': new Date(Date.now() + window.__dateOff).toUTCString() } : {}) }));
   if (/index-main\\.js/.test(u)) return R(MAIN);
   if (/json-host\\/dict_host\\.json/.test(u)) return R({ url: { en: 'https://mc.x/dict_en.json', tw: 'https://mc.x/dict_tw.json' } });
   if (/mc\\.x\\/dict_tw\\.json/.test(u)) return R({
@@ -432,6 +432,16 @@ def main():
         check('等待的 4 秒內 user/me 不超過 3 次（原本每秒一次）', me_calls(pg) <= 3, me_calls(pg))
         pg.clock.run_for(4000)
         check('過了 5 秒後送出開箱', len(pg.evaluate('window.__posts')) == 1, pg.evaluate('window.__posts'))
+        b.close()
+        # 11f. 本機時鐘比伺服器快 12 秒（回應的 Date 標頭落後）：計時器提早觸發，要等的時間超過 6 秒也不能每秒強制同步
+        b, pg = page(pw, MOCK_API + "window.__dateOff = -12000; window.__me = { total_click_count: 5000, total_click_consume: 1000, left_treasure_chest: Date.now() - 500, right_treasure_chest: Date.now() + 900000 };")
+        pg.evaluate(BUNDLE)
+        pg.evaluate("fetch('https://x/y',{headers:{Authorization:'Bearer '+'a'.repeat(64)}})")
+        pg.clock.run_for(10000)
+        check('時鐘差 12 秒、等待超過 6 秒時，10 秒內 user/me 不超過 4 次（原本每秒一次）', me_calls(pg) <= 4, me_calls(pg))
+        check('時鐘差下，尚未到時間前不送出開箱', len(pg.evaluate('window.__posts')) == 0, pg.evaluate('window.__posts'))
+        pg.clock.run_for(12000)
+        check('時鐘差下，到時間後仍會送出開箱', len(pg.evaluate('window.__posts')) == 1, pg.evaluate('window.__posts'))
         b.close()
         # 11e. 冷卻還很久（例如剛開機、還沒同步）時，不能因此設全域暫停（會延後另一側寶箱與自動合成）
         b, pg = page(pw, MOCK_API)

@@ -16,8 +16,8 @@
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img alt="app" src="https://img.shields.io/badge/Wuwa%20Tappo-Global%201.0.6-995E3F">
   <img alt="runtime" src="https://img.shields.io/badge/Tauri%202-WebView2-24C8DB">
-  <img alt="version" src="https://img.shields.io/badge/version-1.3.2-C8865A">
-  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-129%20(mock)-4C9A2A">
+  <img alt="version" src="https://img.shields.io/badge/version-1.3.3-C8865A">
+  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-132%20(mock)-4C9A2A">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-4C9A2A">
   <img alt="status" src="https://img.shields.io/badge/status-WIP-D96D2B">
 </p>
@@ -61,6 +61,23 @@
 | Update notice | When a new version is published on GitHub, the menu and the AUTO panel say "new version available" (it only reads the public version number and can be turned off). |
 | Developer tools | Hidden by default; click the panel title 5 times: request statistics, native-style dump, atlas reload, image/name probes, manual open. |
 | Helpers | `tools\`: `LogSummary.bat` (statistics of the app's own log), `CheckUpdate.bat` (why no update prompt), `RestoreDefaults.bat` (undo the WebView2 setting). |
+
+### Support status
+
+✅ done / supported　🚧 in progress / to be verified　❌ not supported / not done
+
+| Item | Status | Notes |
+|---|---|---|
+| Auto open | ✅ | Upper and lower chests; a request is sent only after the cooldown ends |
+| Same-tier synthesis (5 into 1) | ✅ | Favourites and the last copy of each item are never touched |
+| Higher-tier synthesis (10 into 1) | 🚧 | The request format is not verified yet, see [Known limitations](#known-limitations) |
+| Click-count target `click_num` | ✅ | Can only go up |
+| Wuwa Tappo Global (Windows 10 / 11 x64) | ✅ | Based on 1.0.6 |
+| CN server version | ❌ | Only the Global version is supported for now |
+| macOS / Linux | ❌ | Needs WebView2 on Windows |
+| Adding items to the tray menu | ❌ | The tray is built by the app's Rust side; an injected script cannot add items |
+
+In the technical docs, ✅ / 🔶 / ❓ are **evidence levels** (observed, inferred, unverified); they are a separate set of marks from the feature status in this table.
 
 ## Quick start
 

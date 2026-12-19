@@ -14,8 +14,8 @@ jobs:
     # 面板（JavaScript）的煙霧測試與靜態檢查：模擬 DOM、假 API，不是真實 app
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: install
@@ -35,7 +35,7 @@ jobs:
     # 用 Windows PowerShell 5.1（不是 PowerShell 7）解析所有 .ps1：我們實際跑在 5.1 上
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: parse with 5.1
         shell: powershell
         run: |
@@ -55,7 +55,7 @@ jobs:
     # .ps1 必須有 UTF-8 BOM（5.1 靠它讀中文）；.bat 必須純 ASCII（cmd 會把中文讀成亂碼）
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: ps1 needs BOM, bat needs ASCII
         shell: powershell
         run: |
@@ -82,7 +82,7 @@ jobs:
   hygiene:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: trailing whitespace
         run: |
           bad=0

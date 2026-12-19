@@ -16,8 +16,8 @@
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows-0078D6">
   <img alt="app" src="https://img.shields.io/badge/Wuwa%20Tappo-Global%201.0.6-995E3F">
   <img alt="runtime" src="https://img.shields.io/badge/Tauri%202-WebView2-24C8DB">
-  <img alt="version" src="https://img.shields.io/badge/version-1.3.2-C8865A">
-  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-129%20(mock)-4C9A2A">
+  <img alt="version" src="https://img.shields.io/badge/version-1.3.3-C8865A">
+  <img alt="tests" src="https://img.shields.io/badge/smoke%20tests-132%20(mock)-4C9A2A">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-4C9A2A">
   <img alt="status" src="https://img.shields.io/badge/status-WIP-D96D2B">
 </p>
@@ -59,6 +59,23 @@
 | 更新提示 | 在 GitHub 發佈新版時，選單與 AUTO 面板會提示「有新版本」（只讀公開的版本號，可關閉） |
 | 開發者工具 | 預設隱藏，連點面板標題 5 次展開：請求統計、複製原生樣式、圖鑑重新載入、探測圖片／名稱、手動開箱 |
 | 輔助程式 | `tools\`：`LogSummary.bat`（統計 app 自己的日誌）、`CheckUpdate.bat`（檢查更新為什麼沒跳出）、`RestoreDefaults.bat`（還原 WebView2 設定） |
+
+### 支援狀態
+
+✅ 已完成／支援　🚧 開發中／待驗證　❌ 不支援／未完成
+
+| 項目 | 狀態 | 備註 |
+|---|---|---|
+| 自動開箱 | ✅ | 上、下兩側，冷卻結束才送出請求 |
+| 平階合成（5 合 1） | ✅ | 已收藏的與每種最後 1 件不動 |
+| 升階合成（10 換 1） | 🚧 | 請求格式尚未驗證，見[已知限制](#已知限制) |
+| 目標點數 `click_num` | ✅ | 只會往上 |
+| Wuwa Tappo Global 版（Windows 10／11 x64） | ✅ | 以 1.0.6 為基準 |
+| 國服版 | ❌ | 目前只支援 Global 版 |
+| macOS／Linux | ❌ | 需要 Windows 的 WebView2 |
+| 在托盤選單新增項目 | ❌ | 托盤由 app 的 Rust 端建立，注入腳本無法新增 |
+
+技術文件裡的 ✅／🔶／❓ 是**證據等級**（直接觀察、推論、未驗證），和這張表的功能狀態是兩套標記。
 
 ## 快速開始
 
